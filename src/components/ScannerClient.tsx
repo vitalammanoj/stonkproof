@@ -173,7 +173,7 @@ export function ScannerClient() {
               onClick={() => router.push(`/check/${EXAMPLE_LOW_LIQ}`)}
               className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-medium text-slate-200 transition hover:border-amber-500/50 hover:text-amber-300 cursor-pointer"
             >
-              Check 0x7787...734f (~$3 stock pool)
+              Check 0x7787…734f (tiny stock pool)
             </button>
             <button
               type="button"
