@@ -26,9 +26,9 @@ function resolveSiteUrl(): URL {
   return new URL("https://stonkproof.vercel.app");
 }
 
-const SITE_TITLE = "StonkProof — Base Tokenized Stock Backing Checker";
+const SITE_TITLE = "StonkProof — Base Tokenized Stock Pair Checker";
 const SITE_DESCRIPTION =
-  "Verify whether stock-themed coins on Base are paired with an official Coinbase-issued tokenized stock.";
+  "Verify whether stock-themed coins on Base pair with an official Coinbase-issued tokenized stock.";
 
 export const metadata: Metadata = {
   metadataBase: resolveSiteUrl(),

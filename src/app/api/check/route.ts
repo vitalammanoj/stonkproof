@@ -73,6 +73,7 @@ export async function GET(request: NextRequest) {
       officialAddress: summary.officialAddress,
       isCoinbaseStockToken,
       marketOpen: isUsMarketOpen(),
+      fetchedAt: dexResult.ok ? dexResult.fetchedAt : coinbaseResult.fetchedAt,
       navStaleThresholdHours: staleHours,
       poolCount: summary.pools.length,
       pools: summary.pools,

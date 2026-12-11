@@ -37,12 +37,14 @@ export type CoinbaseRegistryResult =
       ok: true;
       tokens: CoinbaseTokenizedStock[];
       tokensByAddress: Map<string, CoinbaseTokenizedStock>;
+      fetchedAt: string;
     }
   | {
       ok: false;
       tokens: [];
       tokensByAddress: null;
       error: string;
+      fetchedAt: string;
     };
 
 async function fetchCoinbaseRegistryUncached(): Promise<CoinbaseRegistryResult> {
@@ -72,6 +74,7 @@ async function fetchCoinbaseRegistryUncached(): Promise<CoinbaseRegistryResult> 
           tokens: [],
           tokensByAddress: null,
           error: `Coinbase API returned HTTP ${res.status}`,
+          fetchedAt: new Date().toISOString(),
         };
       }
 
@@ -82,6 +85,7 @@ async function fetchCoinbaseRegistryUncached(): Promise<CoinbaseRegistryResult> 
           tokens: [],
           tokensByAddress: null,
           error: "Coinbase API returned unexpected JSON shape",
+          fetchedAt: new Date().toISOString(),
         };
       }
 
@@ -107,6 +111,7 @@ async function fetchCoinbaseRegistryUncached(): Promise<CoinbaseRegistryResult> 
       ok: true,
       tokens: allTokens,
       tokensByAddress,
+      fetchedAt: new Date().toISOString(),
     };
   } catch (err) {
     return {
@@ -114,6 +119,7 @@ async function fetchCoinbaseRegistryUncached(): Promise<CoinbaseRegistryResult> 
       tokens: [],
       tokensByAddress: null,
       error: err instanceof Error ? err.message : "Failed to fetch Coinbase tokenized stocks",
+      fetchedAt: new Date().toISOString(),
     };
   }
 }

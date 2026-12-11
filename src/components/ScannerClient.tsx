@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ScannedCoin } from "@/app/api/scan/route";
+import { formatFetchedAt } from "@/lib/verdictDisplay";
 import { CoinCard } from "./CoinCard";
 import { MarketClosedBanner } from "./MarketClosedBanner";
 import { ScanResultsSkeleton } from "./Skeletons";
@@ -14,6 +15,7 @@ interface ScanResponse {
   chain: string;
   status: string;
   marketOpen: boolean;
+  fetchedAt?: string;
   coinCount: number;
   coins: ScannedCoin[];
   warnings?: string[];
@@ -120,7 +122,7 @@ export function ScannerClient() {
           </div>
 
           <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-            Is that coin really backed by a stock?
+            Is that stock coin really paired with a stock token?
           </h1>
 
           <p className="mx-auto max-w-2xl text-sm sm:text-base text-slate-400">
@@ -227,6 +229,10 @@ export function ScannerClient() {
                 Click any card to inspect all pools.
               </p>
             </div>
+            <p className="text-xs text-slate-400">
+              Data: Coinbase Tokenized Stocks API + DexScreener, fetched{" "}
+              {formatFetchedAt(scanData.fetchedAt)}
+            </p>
           </div>
 
           {scanData.coins.length === 0 ? (

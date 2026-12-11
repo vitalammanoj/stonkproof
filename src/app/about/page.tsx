@@ -28,7 +28,7 @@ export default function AboutPage() {
         <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
           StonkProof checks whether stock-themed tokens trading on Base DEXs are actually paired
           against an official Coinbase-issued tokenized stock contract, and whether that pool has
-          meaningful liquidity.
+          meaningful reported liquidity.
         </p>
       </div>
 
@@ -43,20 +43,25 @@ export default function AboutPage() {
               <code className="text-slate-100">/v1/tokenized-stocks</code> registry.
             </li>
             <li>
-              Requires at least <strong className="text-white">$5,000</strong> of USD liquidity in
-              a matching stock pool for a full <strong className="text-white">Backed</strong>{" "}
-              verdict; lower liquidity is flagged as{" "}
-              <strong className="text-white">Backed, but thin</strong>.
+              Requires at least <strong className="text-white">$5,000</strong> of reported USD
+              liquidity in a matching stock pool for{" "}
+              <strong className="text-white">Paired with official stock token</strong>; lower
+              reported liquidity is flagged as{" "}
+              <strong className="text-white">Official-token pair, low liquidity</strong>.
             </li>
             <li>
               Flags unofficial contracts whose symbol or name matches an official Coinbase tokenized
-              stock as a <strong className="text-white">Look-alike</strong>.
+              stock as <strong className="text-white">Unofficial contract, same symbol</strong>.
             </li>
             <li>
               Checks US equity market hours (<code className="text-slate-100">America/New_York</code>
               , Mon–Fri 9:30–16:00) so you know when reference NAV prices may be stale.
             </li>
           </ul>
+          <p className="border-t border-slate-800 pt-3 text-xs text-slate-400 leading-relaxed">
+            $5,000 is StonkProof&apos;s own cutoff for low liquidity, not an official Base or
+            Coinbase standard. Liquidity figures are reported by DexScreener and may be inaccurate.
+          </p>
         </div>
 
         <div className="rounded-2xl border border-rose-500/30 bg-slate-900/80 p-5 space-y-3">
@@ -68,13 +73,12 @@ export default function AboutPage() {
               Tokenized stocks from other issuers or on other chains are not checked.
             </li>
             <li>
-              Does not audit smart contract code, mint/freeze permissions, LP lock status, or tax
-              mechanisms.
+              Pairing check only. Not proof of collateral, stock ownership or redemption rights.
             </li>
             <li>
-              Does not verify custody reserves directly beyond Coinbase&apos;s public API, and{" "}
-              <code className="text-slate-100">nav_price</code> is a reference value, not a live
-              execution quote.
+              Does not audit smart contract code, mint/freeze permissions, LP lock status, or tax
+              mechanisms, and <code className="text-slate-100">nav_price</code> is a reference
+              value, not a live execution quote.
             </li>
             <li>
               <strong className="text-white">Not financial advice.</strong> Always verify contract

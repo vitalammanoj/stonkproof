@@ -1,17 +1,17 @@
 # StonkProof
 
-**Is that coin really backed by a stock?**
+**Is that stock coin really paired with a stock token?**
 
-StonkProof is a verification tool for Base network traders that checks whether stock-themed tokens and memecoins actually pair with an official Coinbase-issued tokenized stock—and whether those pools have real liquidity.
+StonkProof is a verification tool for Base network traders that checks whether stock-themed tokens and memecoins actually pair with an official Coinbase-issued tokenized stock—and whether those pools have meaningful reported liquidity.
 
 ---
 
-## The Problem: Fake Backing & The Liquidity Illusion
+## The Problem: Look-alike Tickers & The Liquidity Illusion
 
 Stock-themed tokens on Base often look legitimate on the surface:
 
 1. **Look-alike tickers and names**: Anyone can deploy an ERC-20 with the symbol `NVDAc` or name `NVIDIA Corporation` and pair it with ETH or USDC. Without checking the exact contract address, it is easy to mistake an unofficial token for an official Coinbase tokenized stock.
-2. **The liquidity illusion**: A memecoin might technically have a pool paired against a real tokenized stock (`NVDAc`), yet only hold `$3` or `$500` of liquidity in that pool while advertising a much larger ETH/USDC pool or FDV. Thin stock-paired pools are easy to manipulate or drain and do not provide meaningful stock backing.
+2. **The liquidity illusion**: A memecoin might technically have a pool paired against a real tokenized stock (`NVDAc`), yet only hold a tiny amount of liquidity in that pool while advertising a much larger ETH/USDC pool or FDV. Thin stock-paired pools are easy to move or drain.
 
 ---
 
@@ -26,13 +26,17 @@ StonkProof combines two live data sources through server-side Next.js route hand
 
 All contract address comparisons are lowercased on both sides:
 
-- **Official stock token (`IS_STOCK_TOKEN`)**: The contract address itself is in Coinbase's official tokenized-stock registry.
-- **Look-alike (`LOOKALIKE`)**: The address is **not** an official stock token, but its symbol or name matches an official Coinbase tokenized stock (case-insensitive, ignoring trailing whitespace and punctuation). Displays the matched official ticker and official contract address.
-- **Backed (`BACKED`)**: At least one Base pool pairs the token with an official Coinbase tokenized stock with **at least `$5,000` USD** in pool liquidity (`MIN_BACKED_LIQUIDITY_USD = 5000`).
-- **Backed, but thin (`BACKED_THIN`)**: At least one Base pool pairs the token with an official Coinbase tokenized stock, but the best matching pool has **less than `$5,000` USD** in liquidity.
-- **Not backed (`NOT_BACKED`)**: Base pools exist, but none pair the token with an official Coinbase tokenized stock.
-- **Unknown (`unknown`)**: Upstream data failed, or a matching stock pool is missing `liquidity.usd` (never upgraded to `BACKED` without verified liquidity).
-- **No pool found (`NO_POOL`)**: No Base DEX pools were found on DexScreener for the address.
+- **Official token (`IS_STOCK_TOKEN`)**: Matches Coinbase's tokenized-stock registry.
+- **Unofficial contract, same symbol (`LOOKALIKE`)**: Same symbol or name as an official stock token, but a different contract address. Displays the matched official ticker and official contract address.
+- **Paired with official stock token (`BACKED`)**: A pool pairs this coin with an official stock token, with at least `$5,000` of reported liquidity (`MIN_BACKED_LIQUIDITY_USD = 5000`).
+- **Official-token pair, low liquidity (`BACKED_THIN`)**: A pool pairs this coin with an official stock token, but reported liquidity is under `$5,000`.
+- **No official-token pair found (`NOT_BACKED`)**: None of the pools we found pair this coin with an official stock token.
+- **Unknown (`unknown`)**: Not enough data to tell (upstream data failed or a matching stock pool is missing `liquidity.usd`).
+- **No pool found (`NO_POOL`)**: No Base DEX liquidity pools were found for this address.
+
+> $5,000 is StonkProof's own cutoff for low liquidity, not an official Base or Coinbase standard. Liquidity figures are reported by DexScreener and may be inaccurate.
+
+> Pairing check only. Not proof of collateral, stock ownership or redemption rights.
 
 ### Additional Signals
 

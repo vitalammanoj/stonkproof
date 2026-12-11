@@ -1,5 +1,5 @@
 import type { Verdict } from "@/lib/verdict";
-import { getVerdictMeta } from "@/lib/verdictDisplay";
+import { getVerdictMeta, PAIRING_DISCLAIMER } from "@/lib/verdictDisplay";
 
 interface VerdictBadgeProps {
   verdict: Verdict | string | null | undefined;
@@ -28,19 +28,30 @@ export function VerdictBadge({
       <span
         className={`inline-flex items-center gap-2 rounded-full border ${pillSize} ${meta.badgeClasses}`}
       >
-        <span className={`rounded-full ${dotSize} ${meta.dotClass}`} />
+        <span className={`shrink-0 rounded-full ${dotSize} ${meta.dotClass}`} />
         <span>{meta.label}</span>
       </span>
       {showExplanation && (
-        <p
-          className={
-            size === "lg"
-              ? "text-sm text-slate-300"
-              : "text-xs leading-relaxed text-slate-400"
-          }
-        >
-          {meta.explanation}
-        </p>
+        <>
+          <p
+            className={
+              size === "lg"
+                ? "text-sm text-slate-300"
+                : "text-xs leading-relaxed text-slate-400"
+            }
+          >
+            {meta.explanation}
+          </p>
+          <p
+            className={
+              size === "lg"
+                ? "text-xs text-slate-400"
+                : "text-[11px] leading-snug text-slate-500"
+            }
+          >
+            {PAIRING_DISCLAIMER}
+          </p>
+        </>
       )}
     </div>
   );

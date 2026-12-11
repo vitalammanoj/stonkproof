@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { EvaluatedPool, Verdict } from "@/lib/verdict";
 import {
+  formatFetchedAt,
   formatPoolCount,
   formatShortAddress,
   formatUsd,
@@ -28,6 +29,7 @@ interface CheckResponse {
   officialAddress?: string | null;
   isCoinbaseStockToken: boolean | "unknown";
   marketOpen: boolean;
+  fetchedAt?: string;
   navStaleThresholdHours?: number;
   poolCount: number;
   pools: EvaluatedPool[];
@@ -38,19 +40,19 @@ interface CheckResponse {
 function getPlainEnglishSentence(data: CheckResponse): string {
   switch (data.verdict) {
     case "IS_STOCK_TOKEN":
-      return `This contract is the official Coinbase-issued tokenized stock for ${data.matchedTicker ?? "this equity"} on Base.`;
+      return `This contract matches Coinbase's tokenized-stock registry for ${data.matchedTicker ?? "this equity"} on Base.`;
     case "LOOKALIKE":
       return `This contract uses the same symbol or name as Coinbase's official ${data.matchedTicker ?? "tokenized stock"} token, but lives at a different contract address.`;
     case "BACKED":
-      return `At least one Base pool pairs this coin with the official ${data.matchedTicker ?? "stock"} token with at least $5,000 in liquidity.`;
+      return `At least one Base pool pairs this coin with the official ${data.matchedTicker ?? "stock"} token with at least $5,000 of reported liquidity.`;
     case "BACKED_THIN":
-      return `This coin has a pool paired with ${data.matchedTicker ?? "an official stock token"}, but its matching-pool liquidity is under $5,000 and can move or drain easily.`;
+      return `This coin has a pool paired with ${data.matchedTicker ?? "an official stock token"}, but reported liquidity in the matching pool is under $5,000.`;
     case "NOT_BACKED":
-      return "None of this coin's Base pools pair it with an official Coinbase tokenized stock token.";
+      return "None of the pools we found pair this coin with an official Coinbase tokenized stock token.";
     case "NO_POOL":
       return "We could not find any active Base DEX pools for this contract address on DexScreener.";
     default:
-      return "We could not confirm backing because liquidity data or upstream registry data is currently unavailable.";
+      return "We could not confirm pairing because liquidity data or upstream registry data is currently unavailable.";
   }
 }
 
@@ -173,6 +175,10 @@ export function CheckDetailClient({ address }: { address: string }) {
       </div>
 
       <MarketClosedBanner marketOpen={data.marketOpen} />
+
+      <p className="text-xs text-slate-400">
+        Data: Coinbase Tokenized Stocks API + DexScreener, fetched {formatFetchedAt(data.fetchedAt)}
+      </p>
 
       {data.warnings && data.warnings.length > 0 && (
         <div className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-xs text-slate-300">

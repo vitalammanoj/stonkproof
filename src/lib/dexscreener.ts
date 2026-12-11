@@ -71,11 +71,13 @@ export type DexPairsResult =
       ok: true;
       pairs: DexScreenerPair[];
       warnings?: string[];
+      fetchedAt: string;
     }
   | {
       ok: false;
       pairs: null;
       error: string;
+      fetchedAt: string;
     };
 
 async function fetchJsonWithTimeout(url: string): Promise<
@@ -119,19 +121,20 @@ export async function fetchBaseTokenPairs(tokenAddress: string): Promise<DexPair
       const url = `${DEXSCREENER_TOKEN_PAIRS_BASE_URL}/${encodeURIComponent(tokenAddress.trim())}`;
       const res = await fetchJsonWithTimeout(url);
       if (!res.ok) {
-        return { ok: false, pairs: null, error: res.error };
+        return { ok: false, pairs: null, error: res.error, fetchedAt: new Date().toISOString() };
       }
       if (!Array.isArray(res.data)) {
         return {
           ok: false,
           pairs: null,
           error: "DexScreener token-pairs returned unexpected non-array response",
+          fetchedAt: new Date().toISOString(),
         };
       }
       const basePairs = (res.data as DexScreenerPair[]).filter(
         (pair) => pair && typeof pair === "object" && (!pair.chainId || pair.chainId === "base")
       );
-      return { ok: true, pairs: basePairs };
+      return { ok: true, pairs: basePairs, fetchedAt: new Date().toISOString() };
     },
     CACHE_TTL_MS,
     (result) => result.ok
@@ -154,7 +157,7 @@ async function fetchDexSearchQuery(query: string): Promise<DexPairsResult> {
   const url = `${DEXSCREENER_SEARCH_URL}?q=${encodeURIComponent(query)}`;
   const res = await fetchJsonWithTimeout(url);
   if (!res.ok) {
-    return { ok: false, pairs: null, error: res.error };
+    return { ok: false, pairs: null, error: res.error, fetchedAt: new Date().toISOString() };
   }
   const payload = res.data as DexScreenerSearchResponse | null;
   if (!payload || typeof payload !== "object") {
@@ -162,13 +165,14 @@ async function fetchDexSearchQuery(query: string): Promise<DexPairsResult> {
       ok: false,
       pairs: null,
       error: "DexScreener search returned unexpected JSON shape",
+      fetchedAt: new Date().toISOString(),
     };
   }
   const pairs = Array.isArray(payload.pairs) ? payload.pairs : [];
   const basePairs = pairs.filter(
     (pair) => pair && typeof pair === "object" && pair.chainId === "base"
   );
-  return { ok: true, pairs: basePairs };
+  return { ok: true, pairs: basePairs, fetchedAt: new Date().toISOString() };
 }
 
 /**
@@ -226,6 +230,7 @@ export async function searchBasePairsByTicker(ticker: string): Promise<DexPairsR
           ok: false,
           pairs: null,
           error: warnings.join("; ") || "All DexScreener search queries failed",
+          fetchedAt: new Date().toISOString(),
         };
       }
 
@@ -233,6 +238,7 @@ export async function searchBasePairsByTicker(ticker: string): Promise<DexPairsR
         ok: true,
         pairs: Array.from(deduped.values()),
         warnings: warnings.length > 0 ? warnings : undefined,
+        fetchedAt: new Date().toISOString(),
       };
     },
     CACHE_TTL_MS,
