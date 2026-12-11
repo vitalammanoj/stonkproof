@@ -36,6 +36,11 @@ export interface MatchedStockInfo {
   navPriceStale: boolean | "unknown";
 }
 
+export interface StockTokenComposition {
+  stockUsd: number | null;
+  share: number | null;
+}
+
 export interface EvaluatedPool {
   pairAddress: string;
   dexId: string;
@@ -49,6 +54,7 @@ export interface EvaluatedPool {
   verdict: PoolVerdict;
   matchedTicker: string | null;
   matchedStock: MatchedStockInfo | null;
+  stockTokenComposition: StockTokenComposition | null;
 }
 
 export interface TokenVerdictSummary {
@@ -56,6 +62,8 @@ export interface TokenVerdictSummary {
   matchedTicker: string | null;
   matchedTickers: string[];
   officialAddress: string | null;
+  stockPairedPoolCount: number;
+  estimatedStockLiquidityUsd: number | null;
   pools: EvaluatedPool[];
 }
 
@@ -69,6 +77,64 @@ function normalizeTokenRef(ref: DexScreenerTokenRef | undefined): NormalizedToke
 
 function finiteNumberOrNull(val: unknown): number | null {
   return typeof val === "number" && Number.isFinite(val) ? val : null;
+}
+
+function positiveFiniteNumberOrNull(val: unknown): number | null {
+  if (typeof val === "number") {
+    return Number.isFinite(val) && val > 0 ? val : null;
+  }
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (!trimmed) return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+  return null;
+}
+
+function computeStockTokenComposition(
+  pair: DexScreenerPair,
+  side: "base" | "quote" | "both"
+): StockTokenComposition {
+  const liqBase = positiveFiniteNumberOrNull(pair.liquidity?.base);
+  const liqQuote = positiveFiniteNumberOrNull(pair.liquidity?.quote);
+  const liqUsd = positiveFiniteNumberOrNull(pair.liquidity?.usd);
+  const pUsd = positiveFiniteNumberOrNull(pair.priceUsd);
+  const pNative = positiveFiniteNumberOrNull(pair.priceNative);
+
+  let stockUsd: number | null = null;
+  if (side === "base") {
+    if (liqBase !== null && pUsd !== null) {
+      stockUsd = liqBase * pUsd;
+    }
+  } else if (side === "quote") {
+    if (liqQuote !== null && pUsd !== null && pNative !== null) {
+      const quoteUsd = pUsd / pNative;
+      if (Number.isFinite(quoteUsd) && quoteUsd > 0) {
+        stockUsd = liqQuote * quoteUsd;
+      }
+    }
+  } else {
+    const basePart = liqBase !== null && pUsd !== null ? liqBase * pUsd : null;
+    const quotePart =
+      liqQuote !== null && pUsd !== null && pNative !== null
+        ? liqQuote * (pUsd / pNative)
+        : null;
+    if (basePart !== null && quotePart !== null && Number.isFinite(basePart + quotePart)) {
+      stockUsd = basePart + quotePart;
+    }
+  }
+
+  if (stockUsd !== null && !Number.isFinite(stockUsd)) {
+    stockUsd = null;
+  }
+
+  const share =
+    stockUsd !== null && liqUsd !== null && Number.isFinite(stockUsd / liqUsd)
+      ? stockUsd / liqUsd
+      : null;
+
+  return { stockUsd, share };
 }
 
 /**
@@ -196,6 +262,7 @@ export function evaluatePool(
   let verdict: PoolVerdict = "unknown";
   let matchedTicker: string | null = null;
   let matchedStock: MatchedStockInfo | null = null;
+  let stockTokenComposition: StockTokenComposition | null = null;
 
   if (stockMap !== null && baseAddrLower !== null && quoteAddrLower !== null) {
     const subjectStock = subjectAddrLower ? lookupStockLower(stockMap, subjectAddrLower) : undefined;
@@ -215,11 +282,13 @@ export function evaluatePool(
             : "quote";
       matchedStock = buildMatchedStockInfo(subjectStock, side, navStaleHours);
       matchedTicker = matchedStock.symbol;
+      stockTokenComposition = computeStockTokenComposition(pair, side);
     } else if (baseMatch || quoteMatch) {
       const side = baseMatch && quoteMatch ? "both" : baseMatch ? "base" : "quote";
       const primaryStock = (baseMatch ?? quoteMatch)!;
       matchedStock = buildMatchedStockInfo(primaryStock, side, navStaleHours);
       matchedTicker = matchedStock.symbol;
+      stockTokenComposition = computeStockTokenComposition(pair, side);
 
       if (liquidityUsd === null) {
         verdict = "unknown";
@@ -249,6 +318,29 @@ export function evaluatePool(
     verdict,
     matchedTicker,
     matchedStock,
+    stockTokenComposition,
+  };
+}
+
+function summarizeStockComposition(pools: EvaluatedPool[]): {
+  stockPairedPoolCount: number;
+  estimatedStockLiquidityUsd: number | null;
+} {
+  const stockPaired = pools.filter((p) => p.matchedStock !== null);
+  if (stockPaired.length === 0) {
+    return {
+      stockPairedPoolCount: 0,
+      estimatedStockLiquidityUsd: 0,
+    };
+  }
+  const validValues = stockPaired
+    .map((p) => p.stockTokenComposition?.stockUsd ?? null)
+    .filter((v): v is number => v !== null && Number.isFinite(v));
+
+  return {
+    stockPairedPoolCount: stockPaired.length,
+    estimatedStockLiquidityUsd:
+      validValues.length > 0 ? validValues.reduce((acc, v) => acc + v, 0) : null,
   };
 }
 
@@ -273,6 +365,8 @@ export function evaluateTokenPools(
     .map((pair) => evaluatePool(pair, stockMap, navStaleHours, subjectAddress))
     .sort((a, b) => (b.liquidityUsd ?? -1) - (a.liquidityUsd ?? -1));
 
+  const compositionSummary = summarizeStockComposition(evaluated);
+
   if (subjectStock) {
     const ticker =
       typeof subjectStock.symbol === "string" && subjectStock.symbol.length > 0
@@ -287,6 +381,7 @@ export function evaluateTokenPools(
       matchedTicker: ticker,
       matchedTickers: [ticker],
       officialAddress,
+      ...compositionSummary,
       pools: evaluated,
     };
   }
@@ -311,6 +406,7 @@ export function evaluateTokenPools(
         matchedTicker: officialTicker,
         matchedTickers: [officialTicker],
         officialAddress,
+        ...compositionSummary,
         pools: evaluated,
       };
     }
@@ -322,6 +418,8 @@ export function evaluateTokenPools(
       matchedTicker: null,
       matchedTickers: [],
       officialAddress: null,
+      stockPairedPoolCount: 0,
+      estimatedStockLiquidityUsd: null,
       pools: [],
     };
   }
@@ -332,6 +430,8 @@ export function evaluateTokenPools(
       matchedTicker: null,
       matchedTickers: [],
       officialAddress: null,
+      stockPairedPoolCount: 0,
+      estimatedStockLiquidityUsd: 0,
       pools: [],
     };
   }
@@ -342,6 +442,8 @@ export function evaluateTokenPools(
       matchedTicker: null,
       matchedTickers: [],
       officialAddress: null,
+      stockPairedPoolCount: 0,
+      estimatedStockLiquidityUsd: null,
       pools: evaluated,
     };
   }
@@ -360,6 +462,7 @@ export function evaluateTokenPools(
       matchedTicker: tickers[0] ?? "unknown",
       matchedTickers: tickers,
       officialAddress: backedPools[0]?.matchedStock?.address ?? null,
+      ...compositionSummary,
       pools: evaluated,
     };
   }
@@ -378,6 +481,7 @@ export function evaluateTokenPools(
       matchedTicker: tickers[0] ?? "unknown",
       matchedTickers: tickers,
       officialAddress: thinBackedPools[0]?.matchedStock?.address ?? null,
+      ...compositionSummary,
       pools: evaluated,
     };
   }
@@ -398,6 +502,7 @@ export function evaluateTokenPools(
       matchedTicker: tickers[0] ?? null,
       matchedTickers: tickers,
       officialAddress: matchingUnknownPools[0]?.matchedStock?.address ?? null,
+      ...compositionSummary,
       pools: evaluated,
     };
   }
@@ -408,6 +513,7 @@ export function evaluateTokenPools(
     matchedTicker: null,
     matchedTickers: [],
     officialAddress: null,
+    ...compositionSummary,
     pools: evaluated,
   };
 }

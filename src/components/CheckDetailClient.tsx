@@ -6,8 +6,10 @@ import type { EvaluatedPool, Verdict } from "@/lib/verdict";
 import {
   formatFetchedAt,
   formatPoolCount,
+  formatSharePercent,
   formatShortAddress,
   formatUsd,
+  formatUsdOrUnavailable,
   getLiquidityBadgeClasses,
   getVerdictMeta,
   isLowActivity,
@@ -32,6 +34,9 @@ interface CheckResponse {
   fetchedAt?: string;
   navStaleThresholdHours?: number;
   poolCount: number;
+  poolsCappedAt30?: boolean;
+  stockPairedPoolCount?: number;
+  estimatedStockLiquidityUsd?: number | null;
   pools: EvaluatedPool[];
   warnings?: string[];
   error?: string;
@@ -54,6 +59,38 @@ function getPlainEnglishSentence(data: CheckResponse): string {
     default:
       return "We could not confirm pairing because liquidity data or upstream registry data is currently unavailable.";
   }
+}
+
+function renderStockSideCell(pool: EvaluatedPool) {
+  if (!pool.matchedStock) {
+    return <span className="text-slate-500">—</span>;
+  }
+
+  const stockUsd = pool.stockTokenComposition?.stockUsd ?? null;
+  const share = pool.stockTokenComposition?.share ?? null;
+
+  if (stockUsd === null || share === null) {
+    if (stockUsd === null && share === null) {
+      return <span className="text-slate-400">unavailable</span>;
+    }
+    return (
+      <div className="flex flex-col text-xs">
+        <span className="font-medium text-slate-100">
+          {formatUsdOrUnavailable(stockUsd)}
+        </span>
+        <span className="text-slate-400">
+          Share: {formatSharePercent(share)}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col text-xs">
+      <span className="font-medium text-slate-100">{formatUsd(stockUsd)}</span>
+      <span className="text-slate-400">{formatSharePercent(share)} of pool</span>
+    </div>
+  );
 }
 
 export function CheckDetailClient({ address }: { address: string }) {
@@ -132,6 +169,9 @@ export function CheckDetailClient({ address }: { address: string }) {
   const referencePool = data.pools.find((p) => p.matchedStock !== null);
   const navStock = referencePool?.matchedStock ?? null;
   const displaySymbol = data.symbol ?? formatShortAddress(data.address ?? address);
+  const cappedAt30 = data.poolsCappedAt30 || data.poolCount >= 30;
+  const stockPairedCount =
+    data.stockPairedPoolCount ?? data.pools.filter((p) => p.matchedStock !== null).length;
 
   function handleShareOnX() {
     const text = `StonkProof check: ${displaySymbol} is ${meta.label} on Base. Verify before you ape. ${window.location.href}`;
@@ -223,6 +263,26 @@ export function CheckDetailClient({ address }: { address: string }) {
           </p>
         </div>
 
+        <div className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4 sm:grid-cols-2 text-xs">
+          <div>
+            <div className="text-slate-400">Stock-paired pools</div>
+            <div className="mt-0.5 text-sm font-semibold text-slate-100">
+              {stockPairedCount} of {formatPoolCount(data.poolCount)}
+            </div>
+            {cappedAt30 && (
+              <p className="mt-1 text-[11px] text-slate-400">
+                Based on pools DexScreener returned (capped at 30).
+              </p>
+            )}
+          </div>
+          <div>
+            <div className="text-slate-400">Estimated stock-token liquidity</div>
+            <div className="mt-0.5 text-sm font-semibold text-slate-100">
+              {formatUsdOrUnavailable(data.estimatedStockLiquidityUsd)}
+            </div>
+          </div>
+        </div>
+
         {data.verdict === "LOOKALIKE" && data.officialAddress && (
           <div className="rounded-2xl border border-purple-500/30 bg-purple-500/10 p-4 text-sm space-y-2">
             <div className="font-semibold text-purple-200">
@@ -276,9 +336,15 @@ export function CheckDetailClient({ address }: { address: string }) {
           <h2 className="text-lg font-bold text-white">
             Base Liquidity Pools ({formatPoolCount(data.poolCount)})
           </h2>
-          <span className="text-xs text-slate-400">
-            Sorted by USD liquidity (DexScreener caps per-token results at 30)
-          </span>
+          {cappedAt30 ? (
+            <span className="text-xs text-slate-400">
+              Based on pools DexScreener returned (capped at 30).
+            </span>
+          ) : (
+            <span className="text-xs text-slate-400">
+              Sorted by USD liquidity
+            </span>
+          )}
         </div>
 
         {data.pools.length === 0 ? (
@@ -287,12 +353,15 @@ export function CheckDetailClient({ address }: { address: string }) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[780px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
                   <th className="py-3 pr-4 font-semibold">DEX</th>
                   <th className="py-3 pr-4 font-semibold">Pair</th>
                   <th className="py-3 pr-4 font-semibold">Liquidity</th>
+                  <th className="py-3 pr-4 font-semibold">
+                    Stock-token side of pool (estimated)
+                  </th>
                   <th className="py-3 pr-4 font-semibold">24h Volume</th>
                   <th className="py-3 font-semibold">Pool Verdict</th>
                 </tr>
@@ -340,6 +409,9 @@ export function CheckDetailClient({ address }: { address: string }) {
                             {pool.liquidityLabel}
                           </span>
                         </div>
+                      </td>
+                      <td className="py-3.5 pr-4">
+                        {renderStockSideCell(pool)}
                       </td>
                       <td className="py-3.5 pr-4 font-medium text-slate-200">
                         <div className="flex flex-wrap items-center gap-2">

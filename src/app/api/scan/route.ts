@@ -38,6 +38,9 @@ export interface ScannedCoin {
   topLiquidityLabel: LiquidityLabel;
   totalVolume24h: number | null;
   poolCount: number;
+  poolsCappedAt30: boolean;
+  stockPairedPoolCount: number;
+  estimatedStockLiquidityUsd: number | null;
   pools: EvaluatedPool[];
 }
 
@@ -220,6 +223,9 @@ export async function GET(request: NextRequest) {
         topLiquidityLabel: getLiquidityLabel(topLiquidityUsd),
         totalVolume24h,
         poolCount: summary.pools.length,
+        poolsCappedAt30: summary.pools.length >= 30,
+        stockPairedPoolCount: summary.stockPairedPoolCount,
+        estimatedStockLiquidityUsd: summary.estimatedStockLiquidityUsd,
         pools: summary.pools,
       };
     });

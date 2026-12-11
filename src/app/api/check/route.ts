@@ -76,6 +76,9 @@ export async function GET(request: NextRequest) {
       fetchedAt: dexResult.ok ? dexResult.fetchedAt : coinbaseResult.fetchedAt,
       navStaleThresholdHours: staleHours,
       poolCount: summary.pools.length,
+      poolsCappedAt30: summary.pools.length >= 30,
+      stockPairedPoolCount: summary.stockPairedPoolCount,
+      estimatedStockLiquidityUsd: summary.estimatedStockLiquidityUsd,
       pools: summary.pools,
       ...(warnings.length > 0 ? { warnings } : {}),
     });

@@ -6,6 +6,7 @@ import {
   formatPoolCount,
   formatShortAddress,
   formatUsd,
+  formatUsdOrUnavailable,
   getLiquidityBadgeClasses,
   getVerdictMeta,
   isLowActivity,
@@ -18,6 +19,7 @@ export function CoinCard({ coin }: { coin: ScannedCoin }) {
   const meta = getVerdictMeta(coin.verdict);
   const liqBadge = getLiquidityBadgeClasses(coin.topLiquidityLabel);
   const lowActivity = isLowActivity(coin.totalVolume24h, coin.topLiquidityUsd);
+  const cappedAt30 = coin.poolsCappedAt30 || coin.poolCount >= 30;
 
   return (
     <Link
@@ -66,6 +68,26 @@ export function CoinCard({ coin }: { coin: ScannedCoin }) {
               {formatShortAddress(coin.officialAddress)}
             </code>
           </div>
+        )}
+
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-slate-400">Stock-paired pools</span>
+          <span className="font-semibold text-slate-100">
+            {coin.stockPairedPoolCount} of {formatPoolCount(coin.poolCount)}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-slate-400">Estimated stock-token liquidity</span>
+          <span className="font-semibold text-slate-100">
+            {formatUsdOrUnavailable(coin.estimatedStockLiquidityUsd)}
+          </span>
+        </div>
+
+        {cappedAt30 && (
+          <p className="text-[11px] text-slate-500">
+            Based on pools DexScreener returned (capped at 30).
+          </p>
         )}
 
         <div className="flex items-center justify-between gap-2">

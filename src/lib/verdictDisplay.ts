@@ -113,6 +113,20 @@ export function formatUsd(value: number | null | undefined): string {
   return `$${value.toFixed(2)}`;
 }
 
+export function formatUsdOrUnavailable(value: number | null | undefined): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return "unavailable";
+  }
+  return formatUsd(value);
+}
+
+export function formatSharePercent(share: number | null | undefined): string {
+  if (typeof share !== "number" || !Number.isFinite(share)) {
+    return "unavailable";
+  }
+  return `${(share * 100).toFixed(1)}%`;
+}
+
 export function formatPoolCount(count: number | null | undefined): string {
   if (typeof count !== "number" || !Number.isFinite(count)) return "0";
   return count >= 30 ? "30+" : String(count);
